@@ -133,6 +133,31 @@ TENANTS = [
         "hours": {0: (900, 1260), 1: (900, 1260), 2: (900, 1260), 3: (900, 1260),
                   4: (900, 1260), 5: (900, 1260), 6: (600, 840)},
     },
+    {
+        "slug": "movewell",
+        "name": "MoveWell Physio",
+        "tagline": "Back pain, knee rehab and sports recovery in Kothrud",
+        "category": "physio",
+        "address": "Kothrud, Pune",
+        "phone": "918878430001",
+        "brand": "#7c5cff",
+        "accent": "#22d3ee",
+        "ref_prefix": "MW",
+        "slot_step": 15,
+        "lead_minutes": 120,
+        "window_days": 30,
+        "resources": ["Dr. Nikhil Jadhav", "Dr. Prajakta More", "Dr. Imran Shaikh"],
+        "services": [
+            ("Assessment + treatment plan", "45 minute first visit, written home programme", 45, 500),
+            ("Back & neck pain session", "Manual therapy, IFT, exercises", 45, 700),
+            ("Knee & joint rehab", "Post-injury and post-surgery protocols", 45, 700),
+            ("Sports injury rehab", "Return-to-play testing and taping", 60, 900),
+            ("Posture & desk pain", "For people sitting nine hours a day", 45, 700),
+            ("Home physiotherapy visit", "Therapist comes to you, same therapist every visit", 60, 1200),
+        ],
+        "hours": {0: (480, 1200), 1: (480, 1200), 2: (480, 1200), 3: (480, 1200),
+                  4: (480, 1200), 5: (480, 1200), 6: (540, 780)},
+    },
 ]
 
 
