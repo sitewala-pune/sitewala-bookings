@@ -11,6 +11,8 @@ import secrets
 from datetime import date, datetime, timedelta, timezone
 from urllib.parse import quote
 
+from contextlib import asynccontextmanager
+
 from fastapi import BackgroundTasks, Depends, FastAPI, Form, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
@@ -32,7 +34,13 @@ from .slots import as_utc, compute_slots, group_slots, hours_for, public_slots
 IST = ZoneInfo("Asia/Kolkata")
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
-app = FastAPI(title="Sitewala Bookings", version="0.1.0", docs_url=None, redoc_url=None)
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    Base.metadata.create_all(engine)
+    yield
+
+
+app = FastAPI(title="Sitewala Bookings", version="0.1.0", docs_url=None, redoc_url=None, lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -42,11 +50,6 @@ app.add_middleware(
 )
 
 templates = Jinja2Templates(directory="app/templates")
-
-
-@app.on_event("startup")
-def _startup() -> None:
-    Base.metadata.create_all(engine)
 
 
 # ---------------------------------------------------------------- helpers
