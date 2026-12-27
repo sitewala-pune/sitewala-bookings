@@ -1,0 +1,384 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ tenant.name }} - admin</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="{{ tenant.brand }}">
+<style>
+:root{--brand:{{ tenant.brand }};--accent:{{ tenant.accent }};--ink:#0f172a;--muted:#5b6478;--line:#e3e8f2;--bg:#f6f8fb}
+*{box-sizing:border-box}
+body{margin:0;font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink)}
+a{color:var(--brand)}
+header{background:var(--brand);color:#fff;padding:16px 18px}
+header .row{max-width:860px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:12px}
+header h1{margin:0;font-size:18px}
+header .sub{font-size:12.5px;opacity:.9;margin:2px 0 0}
+header a{color:#fff;font-size:13px;text-decoration:none;border:1px solid rgba(255,255,255,.5);padding:6px 10px;border-radius:8px}
+main{max-width:860px;margin:0 auto;padding:16px 14px 60px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
+.card b{display:block;font-size:22px}
+.card span{font-size:12px;color:var(--muted)}
+nav{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px;margin-bottom:12px}
+nav button{flex:none;font:inherit;font-size:13.5px;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink)}
+nav button[aria-selected="true"]{background:var(--brand);color:#fff;border-color:var(--brand)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+.panel h2{font-size:15px;margin:0 0 10px}
+.bk{border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:9px}
+.bk .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.bk .when{font-weight:600;font-size:14px}
+.bk .who{font-size:13.5px;margin-top:3px}
+.bk .meta{font-size:12.5px;color:var(--muted);margin-top:2px}
+.bk .acts{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.btn{font:inherit;font-size:13px;padding:7px 11px;border-radius:9px;border:1px solid var(--line);background:#fff;cursor:pointer;color:var(--ink);text-decoration:none;display:inline-block}
+.btn.wa{background:#25d366;border-color:#25d366;color:#04331a;font-weight:600}
+.btn.no{color:#8a1f1f;border-color:#f0c0c0}
+.btn.ok{color:#177245;border-color:#bfe3cd}
+.tag{font-size:11px;padding:2px 7px;border-radius:999px;background:#eef2ff;color:#3247a8}
+.tag.done{background:#e8f7ee;color:#177245}
+.tag.cancelled{background:#fdecec;color:#8a1f1f}
+label{display:block;font-size:12.5px;color:var(--muted);margin:8px 0 3px}
+input,select,textarea{font:inherit;font-size:14px;padding:9px 10px;border:1px solid var(--line);border-radius:9px;width:100%;background:#fff;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.row2{display:flex;gap:8px;align-items:center}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--muted);font-weight:600}
+.muted{color:var(--muted);font-size:13px}
+.err{background:#fdecec;border:1px solid #f5b9b9;color:#8a1f1f;font-size:13px;padding:8px 11px;border-radius:9px;margin-top:8px}
+.hide{display:none!important}
+.login{max-width:380px;margin:40px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+.login h2{margin:0 0 4px;font-size:17px}
+@media(max-width:520px){.cards{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <div>
+      <h1>{{ tenant.name }}</h1>
+      <p class="sub">Booking admin{% if tenant.is_demo %} - sample tenant{% endif %}</p>
+    </div>
+    <div>
+      <a href="/b/{{ tenant.slug }}" target="_blank" rel="noopener">Booking page</a>
+      {% if authed %}
+      <form method="post" action="/admin/{{ tenant.slug }}/logout" style="display:inline"><button class="btn" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.5)">Logout</button></form>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+{% if not authed %}
+<main>
+  <div class="login">
+    <h2>Admin login</h2>
+    <p class="muted">Business ka admin token daaliye. Yeh {{ tenant.name }} ke owner ke paas hai.</p>
+    <form method="post" action="/admin/{{ tenant.slug }}/session">
+      <label for="token">Admin token</label>
+      <input id="token" name="token" type="password" required autofocus autocomplete="current-password">
+      <button class="btn" type="submit" style="margin-top:12px;background:var(--brand);color:#fff;border-color:var(--brand);width:100%;padding:11px">Login</button>
+    </form>
+  </div>
+</main>
+{% else %}
+<main>
+  <div class="cards">
+    <div class="card"><b id="cToday">-</b><span>Aaj ki bookings</span></div>
+    <div class="card"><b id="cUpcoming">-</b><span>Aage ki bookings</span></div>
+    <div class="card"><b id="cEnq">-</b><span>Nayi enquiries</span></div>
+  </div>
+
+  <nav id="tabs">
+    <button data-tab="today" aria-selected="true">Aaj</button>
+    <button data-tab="upcoming" aria-selected="false">Aage</button>
+    <button data-tab="past" aria-selected="false">Purani</button>
+    <button data-tab="add" aria-selected="false">Phone se booking</button>
+    <button data-tab="services" aria-selected="false">Services</button>
+    <button data-tab="hours" aria-selected="false">Timings</button>
+    <button data-tab="enq" aria-selected="false">Enquiries</button>
+    <button data-tab="settings" aria-selected="false">Settings</button>
+  </nav>
+
+  <section class="panel" id="p-bookings">
+    <h2 id="bkTitle">Aaj</h2>
+    <div id="bkList"><p class="muted">Load ho raha hai...</p></div>
+  </section>
+
+  <section class="panel hide" id="p-add">
+    <h2>Phone se booking</h2>
+    <form id="addForm">
+      <div class="grid2">
+        <div><label>Naam</label><input id="aName" required></div>
+        <div><label>Mobile</label><input id="aPhone" type="tel" required></div>
+      </div>
+      <div class="grid3" style="margin-top:8px">
+        <div><label>Service</label><select id="aService"></select></div>
+        <div><label>Date</label><input id="aDate" type="date" required></div>
+        <div><label>Time</label><input id="aTime" type="time" required></div>
+      </div>
+      <button class="btn" type="submit" style="margin-top:12px;background:var(--brand);color:#fff;border-color:var(--brand)">Booking add karein</button>
+      <div class="err hide" id="addErr"></div>
+      <p class="muted hide" id="addOk"></p>
+    </form>
+  </section>
+
+  <section class="panel hide" id="p-services">
+    <h2>Services</h2>
+    <div id="svcList"></div>
+    <button class="btn" id="svcAdd" type="button" style="margin-top:10px">+ Service jodein</button>
+    <button class="btn" id="svcSave" type="button" style="margin-top:10px;background:var(--brand);color:#fff;border-color:var(--brand)">Save</button>
+    <div class="err hide" id="svcErr"></div>
+  </section>
+
+  <section class="panel hide" id="p-hours">
+    <h2>Timings</h2>
+    <div id="hoursList"></div>
+    <button class="btn" id="hoursSave" type="button" style="margin-top:10px;background:var(--brand);color:#fff;border-color:var(--brand)">Save</button>
+    <div class="err hide" id="hoursErr"></div>
+  </section>
+
+  <section class="panel hide" id="p-enq">
+    <h2>Enquiries</h2>
+    <div id="enqList"><p class="muted">Load ho raha hai...</p></div>
+  </section>
+
+  <section class="panel hide" id="p-settings">
+    <h2>Settings</h2>
+    <form id="setForm">
+      <div class="grid2">
+        <div><label>Business name</label><input id="sName"></div>
+        <div><label>Tagline</label><input id="sTagline"></div>
+      </div>
+      <div class="grid2" style="margin-top:8px">
+        <div><label>Address</label><input id="sAddress"></div>
+        <div><label>Owner WhatsApp (91XXXXXXXXXX)</label><input id="sPhone"></div>
+      </div>
+      <div class="grid2" style="margin-top:8px">
+        <div><label>Owner email (booking notifications)</label><input id="sEmail" type="email"></div>
+        <div><label>Brand colour</label><input id="sBrand" placeholder="#1d4ed8"></div>
+      </div>
+      <div class="grid3" style="margin-top:8px">
+        <div><label>Lead time (min)</label><input id="sLead" type="number" min="0"></div>
+        <div><label>Booking window (days)</label><input id="sWindow" type="number" min="1"></div>
+        <div><label>Slot step (min)</label><input id="sStep" type="number" min="5"></div>
+      </div>
+      <button class="btn" type="submit" style="margin-top:12px;background:var(--brand);color:#fff;border-color:var(--brand)">Save</button>
+      <div class="err hide" id="setErr"></div>
+      <p class="muted hide" id="setOk">Save ho gaya.</p>
+    </form>
+  </section>
+</main>
+
+<script>
+(function(){
+  var SLUG = {{ tenant.slug|tojson }};
+  var $ = function(id){ return document.getElementById(id); };
+  var current = 'today';
+
+  function api(path, opts){
+    opts = opts || {};
+    opts.credentials = 'same-origin';
+    opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers || {});
+    return fetch('/admin/' + SLUG + '/api' + path, opts).then(function(r){
+      return r.json().then(function(j){ return {ok:r.ok, status:r.status, j:j}; });
+    });
+  }
+  function show(el, on){ el.classList.toggle('hide', !on); }
+  function err(el, msg){ el.textContent = msg; show(el, true); }
+
+  function summary(){
+    api('/summary').then(function(res){
+      if(!res.ok) return;
+      $('cToday').textContent = res.j.today; $('cUpcoming').textContent = res.j.upcoming; $('cEnq').textContent = res.j.new_enquiries;
+    });
+  }
+
+  function loadBookings(scope){
+    $('bkTitle').textContent = scope === 'today' ? 'Aaj' : (scope === 'upcoming' ? 'Aage ki bookings' : 'Purani bookings');
+    $('bkList').innerHTML = '<p class="muted">Load ho raha hai...</p>';
+    api('/bookings?scope=' + scope).then(function(res){
+      if(!res.ok){ $('bkList').innerHTML = '<p class="muted">Load nahi hua. Login dobara kijiye.</p>'; return; }
+      var rows = res.j.bookings;
+      if(!rows.length){ $('bkList').innerHTML = '<p class="muted">Koi booking nahi.</p>'; return; }
+      $('bkList').innerHTML = rows.map(function(b){
+        var tag = '<span class="tag ' + b.status + '">' + b.status + '</span>';
+        var acts = '';
+        if(b.status === 'booked'){
+          acts = '<a class="btn wa" href="' + b.wa + '" target="_blank" rel="noopener">WhatsApp</a>'
+            + '<button class="btn ok" data-done="' + b.id + '">Done</button>'
+            + '<button class="btn no" data-cancel="' + b.id + '">Cancel</button>';
+        }
+        return '<div class="bk"><div class="top"><span class="when">' + b.when + '</span>' + tag + '</div>'
+          + '<div class="who">' + esc(b.name) + ' &middot; <a href="tel:+' + b.phone + '">+' + b.phone + '</a></div>'
+          + '<div class="meta">' + esc(b.service) + (b.staff ? ' &middot; ' + esc(b.staff) : '') + ' &middot; ' + b.ref + (b.source === 'admin' ? ' &middot; phone' : '') + '</div>'
+          + (b.notes ? '<div class="meta">' + esc(b.notes) + '</div>' : '')
+          + '<div class="acts">' + acts + '</div></div>';
+      }).join('');
+    });
+  }
+
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+
+  $('bkList').addEventListener('click', function(e){
+    var d = e.target.closest('[data-done]'), c = e.target.closest('[data-cancel]');
+    if(d){ api('/bookings/' + d.dataset.done + '/done', {method:'POST'}).then(function(){ loadBookings(current); summary(); }); }
+    if(c){ if(!confirm('Booking cancel karni hai?')) return; api('/bookings/' + c.dataset.cancel + '/cancel', {method:'POST'}).then(function(){ loadBookings(current); summary(); }); }
+  });
+
+  // tabs
+  $('tabs').addEventListener('click', function(e){
+    var b = e.target.closest('button[data-tab]'); if(!b) return;
+    Array.prototype.forEach.call(this.children, function(c){ c.setAttribute('aria-selected','false'); });
+    b.setAttribute('aria-selected','true');
+    current = b.dataset.tab;
+    ['p-bookings','p-add','p-services','p-hours','p-enq','p-settings'].forEach(function(id){ show($(id), false); });
+    if(current === 'today' || current === 'upcoming' || current === 'past'){ show($('p-bookings'), true); loadBookings(current); }
+    if(current === 'add'){ show($('p-add'), true); loadServiceSelect(); }
+    if(current === 'services'){ show($('p-services'), true); loadServices(); }
+    if(current === 'hours'){ show($('p-hours'), true); loadHours(); }
+    if(current === 'enq'){ show($('p-enq'), true); loadEnquiries(); }
+    if(current === 'settings'){ show($('p-settings'), true); loadSettings(); }
+  });
+
+  // manual booking
+  function loadServiceSelect(){
+    api('/services').then(function(res){
+      if(!res.ok) return;
+      $('aService').innerHTML = res.j.services.filter(function(s){ return s.active; })
+        .map(function(s){ return '<option value="' + s.id + '">' + esc(s.name) + '</option>'; }).join('');
+    });
+  }
+  $('addForm').addEventListener('submit', function(e){
+    e.preventDefault(); show($('addErr'), false);
+    var body = {service_id: Number($('aService').value), date: $('aDate').value, time: $('aTime').value,
+      name: $('aName').value.trim(), phone: $('aPhone').value.trim()};
+    api('/bookings', {method:'POST', body: JSON.stringify(body)}).then(function(res){
+      if(!res.ok){ err($('addErr'), (res.j && typeof res.j.detail === 'string') ? res.j.detail : 'Nahi hui.'); return; }
+      $('addForm').reset();
+      $('addOk').textContent = 'Ho gayi - ' + res.j.ref + ' (' + res.j.when + ')';
+      show($('addOk'), true);
+      summary();
+    });
+  });
+
+  // services
+  var services = [];
+  function loadServices(){
+    api('/services').then(function(res){
+      if(!res.ok) return;
+      services = res.j.services;
+      renderServices();
+    });
+  }
+  function renderServices(){
+    $('svcList').innerHTML = services.map(function(s, i){
+      return '<div class="row2" style="margin-bottom:8px">'
+        + '<input data-i="' + i + '" data-f="name" value="' + esc(s.name) + '" placeholder="Service">'
+        + '<input data-i="' + i + '" data-f="duration_min" type="number" min="5" value="' + s.duration_min + '" style="max-width:90px" title="Minutes">'
+        + '<input data-i="' + i + '" data-f="price_inr" type="number" min="0" value="' + (s.price_inr || '') + '" placeholder="Rs" style="max-width:90px">'
+        + '<label style="margin:0;white-space:nowrap"><input type="checkbox" data-i="' + i + '" data-f="active" ' + (s.active ? 'checked' : '') + ' style="width:auto"> on</label>'
+        + '</div>';
+    }).join('') || '<p class="muted">Koi service nahi.</p>';
+  }
+  $('svcList').addEventListener('input', function(e){
+    var t = e.target; if(t.dataset.i === undefined) return;
+    var s = services[Number(t.dataset.i)];
+    if(t.dataset.f === 'active') s.active = t.checked;
+    else if(t.dataset.f === 'duration_min' || t.dataset.f === 'price_inr') s[t.dataset.f] = t.value === '' ? null : Number(t.value);
+    else s[t.dataset.f] = t.value;
+  });
+  $('svcAdd').addEventListener('click', function(){
+    services.push({id:null, name:'Naya service', note:'', duration_min:30, price_inr:null, active:true});
+    renderServices();
+  });
+  $('svcSave').addEventListener('click', function(){
+    show($('svcErr'), false);
+    var payload = services.map(function(s){ return {id: s.id, name: s.name, note: s.note || '', duration_min: Number(s.duration_min) || 30, price_inr: s.price_inr === '' ? null : s.price_inr, active: !!s.active}; });
+    api('/services', {method:'PUT', body: JSON.stringify(payload)}).then(function(res){
+      if(!res.ok){ err($('svcErr'), (res.j && typeof res.j.detail === 'string') ? res.j.detail : 'Save nahi hua.'); return; }
+      loadServices();
+    });
+  });
+
+  // hours
+  var hours = [];
+  function loadHours(){
+    api('/hours').then(function(res){
+      if(!res.ok) return;
+      hours = res.j.hours; renderHours();
+    });
+  }
+  function renderHours(){
+    $('hoursList').innerHTML = hours.map(function(h, i){
+      return '<div class="row2" style="margin-bottom:6px"><span style="width:52px;font-size:13px">' + h.label + '</span>'
+        + '<input type="time" data-i="' + i + '" data-f="open" value="' + h.open + '" style="max-width:130px" ' + (h.closed ? 'disabled' : '') + '>'
+        + '<span class="muted">se</span>'
+        + '<input type="time" data-i="' + i + '" data-f="close" value="' + h.close + '" style="max-width:130px" ' + (h.closed ? 'disabled' : '') + '>'
+        + '<label style="margin:0;white-space:nowrap"><input type="checkbox" data-i="' + i + '" data-f="closed" ' + (h.closed ? 'checked' : '') + ' style="width:auto"> band</label>'
+        + '</div>';
+    }).join('');
+  }
+  $('hoursList').addEventListener('change', function(e){
+    var t = e.target; if(t.dataset.i === undefined) return;
+    var h = hours[Number(t.dataset.i)];
+    if(t.dataset.f === 'closed'){ h.closed = t.checked; renderHours(); }
+    else h[t.dataset.f] = t.value;
+  });
+  $('hoursSave').addEventListener('click', function(){
+    show($('hoursErr'), false);
+    api('/hours', {method:'PUT', body: JSON.stringify(hours)}).then(function(res){
+      if(!res.ok){ err($('hoursErr'), (res.j && typeof res.j.detail === 'string') ? res.j.detail : 'Save nahi hua.'); return; }
+      loadHours();
+    });
+  });
+
+  // enquiries
+  function loadEnquiries(){
+    api('/enquiries').then(function(res){
+      if(!res.ok) return;
+      var rows = res.j.enquiries;
+      if(!rows.length){ $('enqList').innerHTML = '<p class="muted">Koi enquiry nahi.</p>'; return; }
+      $('enqList').innerHTML = rows.map(function(e){
+        return '<div class="bk"><div class="top"><span class="when">' + esc(e.name) + ' &middot; +' + e.phone + '</span><span class="tag ' + (e.status === 'closed' ? 'done' : '') + '">' + e.status + '</span></div>'
+          + '<div class="meta">' + esc(e.message || '(no message)') + '</div>'
+          + '<div class="acts"><a class="btn wa" href="' + e.wa + '" target="_blank" rel="noopener">WhatsApp</a>'
+          + (e.status === 'new' ? '<button class="btn" data-close="' + e.id + '">Close</button>' : '')
+          + '<span class="muted">' + e.created + '</span></div></div>';
+      }).join('');
+    });
+  }
+  $('enqList').addEventListener('click', function(e){
+    var c = e.target.closest('[data-close]'); if(!c) return;
+    api('/enquiries/' + c.dataset.close + '/close', {method:'POST'}).then(function(){ loadEnquiries(); summary(); });
+  });
+
+  // settings
+  function loadSettings(){
+    api('/settings').then(function(res){
+      if(!res.ok) return;
+      var s = res.j.settings;
+      $('sName').value = s.name; $('sTagline').value = s.tagline; $('sAddress').value = s.address;
+      $('sPhone').value = s.phone; $('sEmail').value = s.email; $('sBrand').value = s.brand;
+      $('sLead').value = s.lead_minutes; $('sWindow').value = s.window_days; $('sStep').value = s.slot_step;
+    });
+  }
+  $('setForm').addEventListener('submit', function(e){
+    e.preventDefault(); show($('setErr'), false); show($('setOk'), false);
+    var body = {name:$('sName').value, tagline:$('sTagline').value, address:$('sAddress').value,
+      phone:$('sPhone').value, email:$('sEmail').value, brand:$('sBrand').value,
+      lead_minutes:Number($('sLead').value), window_days:Number($('sWindow').value), slot_step:Number($('sStep').value)};
+    api('/settings', {method:'PUT', body: JSON.stringify(body)}).then(function(res){
+      if(!res.ok){ err($('setErr'), (res.j && typeof res.j.detail === 'string') ? res.j.detail : 'Save nahi hua.'); return; }
+      show($('setOk'), true);
+    });
+  });
+
+  summary(); loadBookings('today');
+})();
+</script>
+{% endif %}
+</body>
+</html>

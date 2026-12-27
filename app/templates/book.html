@@ -1,0 +1,301 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{ tenant.name }} - Book appointment</title>
+<meta name="theme-color" content="{{ tenant.brand }}">
+<meta name="description" content="Book an appointment at {{ tenant.name }}{% if tenant.address %}, {{ tenant.address }}{% endif %}">
+<style>
+:root{--brand:{{ tenant.brand }};--accent:{{ tenant.accent }};--ink:{{ tenant.brand_ink }};--muted:#5b6478;--line:#e3e8f2;--bg:#f7f9fc;--card:#fff}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased}
+a{color:var(--brand)}
+.hd{background:var(--brand);color:#fff;padding:18px 18px 22px;border-radius:0 0 22px 22px}
+.hd .row{display:flex;gap:12px;align-items:center}
+.mark{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.18);display:grid;place-items:center;font-weight:700;font-size:18px;letter-spacing:.5px}
+.hd h1{font-size:19px;margin:0;line-height:1.2}
+.hd .tag{margin:2px 0 0;font-size:13px;opacity:.9}
+.hd .meta{margin:12px 0 0;font-size:12.5px;opacity:.92;display:flex;flex-wrap:wrap;gap:4px 14px}
+main{max-width:560px;margin:0 auto;padding:16px 14px 40px}
+.demo{background:#fff7e6;border:1px solid #f3d9a4;color:#7a5310;font-size:12.5px;padding:9px 12px;border-radius:12px;margin:0 0 14px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 14px}
+.step h2{font-size:15px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.step h2 .n{width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;font-size:12px;display:grid;place-items:center;flex:none}
+.svc{display:grid;gap:8px}
+.svc button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px 13px;font:inherit;cursor:pointer;color:var(--ink)}
+.svc button:active{transform:scale(.995)}
+.svc button[aria-pressed="true"]{border-color:var(--brand);background:#f2f6ff}
+.svc .nm{font-weight:600;font-size:14.5px;display:block}
+.svc .nt{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.svc .pr{font-size:13px;color:var(--muted);white-space:nowrap}
+.dates{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px;-webkit-overflow-scrolling:touch}
+.date{flex:none;width:56px;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:8px 0;text-align:center;font:inherit;cursor:pointer;color:var(--ink)}
+.date b{display:block;font-size:16px}
+.date span{display:block;font-size:11px;color:var(--muted)}
+.date[aria-pressed="true"]{border-color:var(--brand);background:var(--brand);color:#fff}
+.date[aria-pressed="true"] span{color:#fff;opacity:.85}
+.date:disabled{opacity:.4;cursor:not-allowed}
+.grp{margin:6px 0 0}
+.grp h3{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:10px 0 6px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.slot{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:9px 4px;font:inherit;font-size:13.5px;cursor:pointer;color:var(--ink)}
+.slot[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:#fff}
+.slot small{display:block;font-size:10.5px;color:var(--muted);margin-top:1px}
+.slot[aria-pressed="true"] small{color:#fff;opacity:.8}
+.muted{color:var(--muted);font-size:13px;margin:8px 0}
+label{display:block;font-size:12.5px;color:var(--muted);margin:10px 0 4px}
+input,textarea,select{width:100%;font:inherit;font-size:15px;padding:11px 12px;border:1.5px solid var(--line);border-radius:11px;background:#fff;color:var(--ink)}
+input:focus,textarea:focus{outline:none;border-color:var(--brand)}
+textarea{min-height:64px;resize:vertical}
+.cta{display:block;width:100%;margin-top:14px;background:var(--brand);color:#fff;border:0;border-radius:12px;padding:14px;font:inherit;font-size:15.5px;font-weight:600;cursor:pointer}
+.cta:disabled{opacity:.5}
+.ghost{background:#fff;color:var(--brand);border:1.5px solid var(--brand)}
+.err{background:#fdecec;border:1px solid #f5b9b9;color:#8a1f1f;font-size:13px;padding:9px 12px;border-radius:10px;margin-top:10px}
+.hide{display:none!important}
+.done{text-align:center;padding:6px 0 2px}
+.done .tick{width:56px;height:56px;border-radius:50%;background:#e8f7ee;color:#177245;display:grid;place-items:center;margin:4px auto 10px;font-size:28px}
+.done h2{justify-content:center;font-size:18px}
+.ref{display:inline-block;font-weight:700;letter-spacing:.06em;background:#f2f6ff;border:1px dashed var(--brand);color:var(--brand);padding:6px 12px;border-radius:9px;margin:6px 0 4px}
+.summary{font-size:14px;color:var(--ink);margin:6px 0 0;line-height:1.5}
+footer{max-width:560px;margin:0 auto;padding:0 14px 30px;color:var(--muted);font-size:12px;text-align:center}
+details.enq{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 14px}
+details.enq summary{cursor:pointer;font-size:14px;font-weight:600}
+@media (prefers-reduced-motion:no-preference){.step,.hd{transition:box-shadow .2s ease}}
+</style>
+</head>
+<body>
+<header class="hd">
+  <div class="row">
+    <div class="mark">{{ tenant.name[:2]|upper }}</div>
+    <div>
+      <h1>{{ tenant.name }}</h1>
+      {% if tenant.tagline %}<p class="tag">{{ tenant.tagline }}</p>{% endif %}
+    </div>
+  </div>
+  <div class="meta">
+    {% if tenant.address %}<span>{{ tenant.address }}</span>{% endif %}
+    {% if tenant.phone %}<span>+{{ tenant.phone }}</span>{% endif %}
+    <span>Ist time (Asia/Kolkata)</span>
+  </div>
+</header>
+<main>
+  {% if is_demo %}<p class="demo">Sample business - demo booking system by Sitewala. Koi asli clinic nahi hai.</p>{% endif %}
+
+  <section class="step" id="step1">
+    <h2><span class="n">1</span> Kya chahiye?</h2>
+    <div class="svc" id="services">
+      {% for s in services %}
+      <button type="button" data-id="{{ s.id }}" data-name="{{ s.name }}" data-dur="{{ s.duration_min }}" aria-pressed="false">
+        <span><span class="nm">{{ s.name }}</span>{% if s.note %}<span class="nt">{{ s.note }}</span>{% endif %}</span>
+        <span class="pr">{{ s.duration_min }} min{% if s.price %} - {{ s.price }}{% endif %}</span>
+      </button>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="step hide" id="step2">
+    <h2><span class="n">2</span> Kab aana hai?</h2>
+    <div class="dates" id="dates"></div>
+    <div id="slotsWrap"><p class="muted" id="slotsMsg">Date chuniye.</p></div>
+  </section>
+
+  <section class="step hide" id="step3">
+    <h2><span class="n">3</span> Aapki details</h2>
+    <form id="bookForm" autocomplete="on">
+      <label for="name">Naam</label>
+      <input id="name" name="name" required minlength="2" maxlength="80" autocomplete="name" placeholder="Aapka naam">
+      <label for="phone">Mobile number</label>
+      <input id="phone" name="phone" type="tel" inputmode="numeric" required placeholder="10 digit number" autocomplete="tel">
+      <label for="email">Email (optional - confirmation mail ke liye)</label>
+      <input id="email" name="email" type="email" autocomplete="email" placeholder="aap@email.com">
+      <label for="notes">Kuch batana hai? (optional)</label>
+      <textarea id="notes" name="notes" maxlength="400" placeholder="Jaise: dard hai, evening slot chahiye"></textarea>
+      <button class="cta" type="submit" id="submitBtn">Booking confirm karein</button>
+      <div class="err hide" id="formErr"></div>
+    </form>
+  </section>
+
+  <section class="step hide" id="step4">
+    <div class="done">
+      <div class="tick">&#10003;</div>
+      <h2>Booking ho gayi</h2>
+      <div class="ref" id="doneRef"></div>
+      <p class="summary" id="doneSummary"></p>
+      <a class="cta" id="doneWa" href="#" target="_blank" rel="noopener">WhatsApp par confirm karein</a>
+      <button class="cta ghost" type="button" id="againBtn">Ek aur booking</button>
+      <p class="muted" id="doneMail"></p>
+    </div>
+  </section>
+
+  <details class="enq">
+    <summary>Booking ke bajaye kuch poochna hai?</summary>
+    <form id="enqForm" style="margin-top:8px">
+      <label for="enqName">Naam</label>
+      <input id="enqName" required minlength="2" maxlength="80">
+      <label for="enqPhone">Mobile</label>
+      <input id="enqPhone" type="tel" inputmode="numeric" required>
+      <label for="enqMsg">Sawaal</label>
+      <textarea id="enqMsg" maxlength="600"></textarea>
+      <button class="cta" type="submit">Bhejein</button>
+      <div class="err hide" id="enqErr"></div>
+      <p class="muted hide" id="enqOk">Mil gaya - hum jaldi reply karenge.</p>
+    </form>
+  </details>
+</main>
+<footer>
+  <p>{{ tenant.name }}{% if tenant.address %} - {{ tenant.address }}{% endif %}</p>
+  <p id="hoursLine">{{ hours_text|join(' | ') }}</p>
+  {% if is_demo %}<p>Booking system by Sitewala. Sample tenant.</p>{% endif %}
+</footer>
+
+<script>
+(function(){
+  var SLUG = {{ tenant.slug|tojson }};
+  var DAYS = {{ days|tojson }};
+  var state = {service:null, date:null, time:null};
+  var $ = function(id){ return document.getElementById(id); };
+
+  // step 1
+  $('services').addEventListener('click', function(e){
+    var btn = e.target.closest('button[data-id]');
+    if(!btn) return;
+    Array.prototype.forEach.call(this.querySelectorAll('button'), function(b){ b.setAttribute('aria-pressed','false'); });
+    btn.setAttribute('aria-pressed','true');
+    state.service = {id: btn.dataset.id, name: btn.dataset.name, dur: btn.dataset.dur};
+    state.date = null; state.time = null;
+    $('step2').classList.remove('hide');
+    renderDates();
+    $('step3').classList.add('hide');
+    $('step2').scrollIntoView({behavior:'smooth', block:'start'});
+  });
+
+  function renderDates(){
+    var wrap = $('dates'); wrap.innerHTML = '';
+    var firstOpen = null;
+    DAYS.forEach(function(d, i){
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'date';
+      b.innerHTML = '<span>' + d.label + '</span><b>' + d.num + '</b>';
+      b.setAttribute('aria-pressed','false');
+      if(!d.open){ b.disabled = true; }
+      else if(firstOpen === null){ firstOpen = d; }
+      b.addEventListener('click', function(){
+        Array.prototype.forEach.call(wrap.children, function(c){ c.setAttribute('aria-pressed','false'); });
+        b.setAttribute('aria-pressed','true');
+        state.date = d.iso; state.time = null;
+        loadSlots(d.iso);
+        $('step3').classList.add('hide');
+      });
+      wrap.appendChild(b);
+    });
+    if(firstOpen){
+      var idx = DAYS.indexOf(firstOpen);
+      wrap.children[idx].click();
+    } else {
+      $('slotsMsg').textContent = 'Aage koi slot khula nahi hai. Phone par baat kijiye.';
+    }
+  }
+
+  function loadSlots(iso){
+    $('slotsWrap').innerHTML = '<p class="muted" id="slotsMsg">Slots dekh rahe hain...</p>';
+    fetch('/api/' + SLUG + '/availability?service_id=' + encodeURIComponent(state.service.id) + '&date=' + iso)
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+      .then(function(res){
+        if(!res.ok){ $('slotsWrap').innerHTML = '<p class="muted">Slots load nahi hue. Page refresh kijiye.</p>'; return; }
+        renderSlots(res.j);
+      })
+      .catch(function(){ $('slotsWrap').innerHTML = '<p class="muted">Net slow lag raha hai. Dobara try kijiye.</p>'; });
+  }
+
+  function renderSlots(data){
+    var wrap = $('slotsWrap'); wrap.innerHTML = '';
+    var groups = data.groups || {};
+    var keys = Object.keys(groups);
+    if(!keys.length){
+      wrap.innerHTML = '<p class="muted">Is din koi slot khaali nahi hai. Dusra din dekhiye.</p>';
+      return;
+    }
+    var titles = {morning:'Subah', afternoon:'Dopahar', evening:'Shaam'};
+    keys.forEach(function(k){
+      var box = document.createElement('div'); box.className = 'grp';
+      var h = document.createElement('h3'); h.textContent = titles[k] || k; box.appendChild(h);
+      var grid = document.createElement('div'); grid.className = 'slots';
+      groups[k].forEach(function(s){
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'slot'; b.setAttribute('aria-pressed','false');
+        b.innerHTML = s.label + (s.left > 1 ? '<small>' + s.left + ' khaali</small>' : '<small>&nbsp;</small>');
+        b.addEventListener('click', function(){
+          Array.prototype.forEach.call(document.querySelectorAll('.slot'), function(c){ c.setAttribute('aria-pressed','false'); });
+          b.setAttribute('aria-pressed','true');
+          state.time = s.t;
+          $('step3').classList.remove('hide');
+          $('step3').scrollIntoView({behavior:'smooth', block:'start'});
+        });
+        grid.appendChild(b);
+      });
+      box.appendChild(grid); wrap.appendChild(box);
+    });
+  }
+
+  $('bookForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var err = $('formErr'); err.classList.add('hide');
+    if(!state.service || !state.date || !state.time){ err.textContent = 'Service, date aur slot chuniye.'; err.classList.remove('hide'); return; }
+    var body = {
+      service_id: Number(state.service.id), date: state.date, time: state.time,
+      name: $('name').value.trim(), phone: $('phone').value.trim(),
+      email: $('email').value.trim(), notes: $('notes').value.trim()
+    };
+    var btn = $('submitBtn'); btn.disabled = true; btn.textContent = 'Book kar rahe hain...';
+    fetch('/api/' + SLUG + '/bookings', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+      .then(function(res){
+        btn.disabled = false; btn.textContent = 'Booking confirm karein';
+        if(!res.ok){
+          var d = res.j && res.j.detail;
+          err.textContent = (typeof d === 'string' && d) ? d : 'Booking nahi hui. Dobara try kijiye.';
+          err.classList.remove('hide');
+          if(res.status === 409 && state.date){ loadSlots(state.date); }
+          return;
+        }
+        showDone(res.j);
+      })
+      .catch(function(){
+        btn.disabled = false; btn.textContent = 'Booking confirm karein';
+        err.textContent = 'Net slow lag raha hai. Dobara try kijiye - slot abhi bhi aapka nahi hua.';
+        err.classList.remove('hide');
+      });
+  });
+
+  function showDone(d){
+    $('step1').classList.add('hide'); $('step2').classList.add('hide'); $('step3').classList.add('hide');
+    $('step4').classList.remove('hide');
+    $('doneRef').textContent = d.ref;
+    $('doneSummary').textContent = d.service + ' - ' + d.when + (d.address ? ' - ' + d.address : '');
+    $('doneWa').href = d.whatsapp.customer;
+    $('doneMail').textContent = d.email_ready
+      ? 'Confirmation email bhi ja raha hai.'
+      : 'Owner ko booking dikh gayi hai. WhatsApp par confirm karna best hai.';
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  $('againBtn').addEventListener('click', function(){ location.reload(); });
+
+  $('enqForm').addEventListener('submit', function(e){
+    e.preventDefault();
+    var err = $('enqErr'); err.classList.add('hide');
+    fetch('/api/' + SLUG + '/enquiries', {method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({name:$('enqName').value.trim(), phone:$('enqPhone').value.trim(), message:$('enqMsg').value.trim()})})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })
+      .then(function(res){
+        if(!res.ok){ err.textContent = (res.j && typeof res.j.detail === 'string') ? res.j.detail : 'Nahi gaya, dobara try kijiye.'; err.classList.remove('hide'); return; }
+        $('enqForm').reset(); $('enqOk').classList.remove('hide');
+      })
+      .catch(function(){ err.textContent = 'Net slow lag raha hai. Dobara try kijiye.'; err.classList.remove('hide'); });
+  });
+})();
+</script>
+</body>
+</html>
