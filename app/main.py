@@ -350,7 +350,11 @@ def home(session: Session = Depends(get_session)):
 def booking_page(slug: str, request: Request, session: Session = Depends(get_session)):
     tenant = get_tenant(session, slug)
     brand_name = brand_param(request.query_params.get("n"), 60) or tenant.name
-    brand_area = brand_param(request.query_params.get("a"), 60) or tenant.address
+    area_param = brand_param(request.query_params.get("a"), 60)
+    brand_area = area_param or tenant.address
+    # A demo page's tagline names its own area, so drop ours when the area is overridden
+    # unless the page passes its own tagline.
+    brand_tagline = brand_param(request.query_params.get("t"), 100) or ("" if area_param else tenant.tagline)
     services = session.scalars(
         select(Service).where(Service.tenant_id == tenant.id, Service.active.is_(True)).order_by(Service.sort, Service.id)
     ).all()
@@ -376,6 +380,7 @@ def booking_page(slug: str, request: Request, session: Session = Depends(get_ses
             "tenant": tenant,
             "brand_name": brand_name,
             "brand_area": brand_area,
+            "brand_tagline": brand_tagline,
             "services": [{"id": s.id, "name": s.name, "note": s.note, "duration_min": s.duration_min,
                           "price": money(s.price_inr)} for s in services],
             "days": days,
