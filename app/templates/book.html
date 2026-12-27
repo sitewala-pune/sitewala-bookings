@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>{{ tenant.name }} - Book appointment</title>
+<title>{{ brand_name }} - Book appointment</title>
 <meta name="theme-color" content="{{ tenant.brand }}">
-<meta name="description" content="Book an appointment at {{ tenant.name }}{% if tenant.address %}, {{ tenant.address }}{% endif %}">
+<meta name="description" content="Book an appointment at {{ brand_name }}{% if brand_area %}, {{ brand_area }}{% endif %}">
 <style>
 :root{--brand:{{ tenant.brand }};--accent:{{ tenant.accent }};--ink:{{ tenant.brand_ink }};--muted:#5b6478;--line:#e3e8f2;--bg:#f7f9fc;--card:#fff}
 *{box-sizing:border-box}
@@ -68,14 +68,14 @@ details.enq summary{cursor:pointer;font-size:14px;font-weight:600}
 <body>
 <header class="hd">
   <div class="row">
-    <div class="mark">{{ tenant.name[:2]|upper }}</div>
+    <div class="mark">{{ brand_name[:2]|upper }}</div>
     <div>
-      <h1>{{ tenant.name }}</h1>
+      <h1>{{ brand_name }}</h1>
       {% if tenant.tagline %}<p class="tag">{{ tenant.tagline }}</p>{% endif %}
     </div>
   </div>
   <div class="meta">
-    {% if tenant.address %}<span>{{ tenant.address }}</span>{% endif %}
+    {% if brand_area %}<span>{{ brand_area }}</span>{% endif %}
     {% if tenant.phone %}<span>+{{ tenant.phone }}</span>{% endif %}
     <span>Ist time (Asia/Kolkata)</span>
   </div>
@@ -145,7 +145,7 @@ details.enq summary{cursor:pointer;font-size:14px;font-weight:600}
   </details>
 </main>
 <footer>
-  <p>{{ tenant.name }}{% if tenant.address %} - {{ tenant.address }}{% endif %}</p>
+  <p>{{ brand_name }}{% if brand_area %} - {{ brand_area }}{% endif %}</p>
   <p id="hoursLine">{{ hours_text|join(' | ') }}</p>
   {% if is_demo %}<p>Booking system by Sitewala. Sample tenant.</p>{% endif %}
 </footer>
@@ -153,6 +153,8 @@ details.enq summary{cursor:pointer;font-size:14px;font-weight:600}
 <script>
 (function(){
   var SLUG = {{ tenant.slug|tojson }};
+  var TENANT_NAME = {{ tenant.name|tojson }};
+  var BRAND = {{ brand_name|tojson }};
   var DAYS = {{ days|tojson }};
   var state = {service:null, date:null, time:null};
   var $ = function(id){ return document.getElementById(id); };
@@ -248,6 +250,7 @@ details.enq summary{cursor:pointer;font-size:14px;font-weight:600}
       name: $('name').value.trim(), phone: $('phone').value.trim(),
       email: $('email').value.trim(), notes: $('notes').value.trim()
     };
+    if (BRAND && BRAND !== TENANT_NAME) { body.brand = BRAND; }
     var btn = $('submitBtn'); btn.disabled = true; btn.textContent = 'Book kar rahe hain...';
     fetch('/api/' + SLUG + '/bookings', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body)})
       .then(function(r){ return r.json().then(function(j){ return {ok:r.ok, j:j}; }); })

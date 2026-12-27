@@ -106,6 +106,7 @@ class Booking(Base):
     email = Column(String(160), default="")
     notes = Column(String(400), default="")
     ref = Column(String(12), nullable=False, index=True)
+    booked_as = Column(String(80), default="")   # demo brand shown on the page it was booked from
     status = Column(String(12), nullable=False, default="booked")  # booked | cancelled | done
     source = Column(String(10), default="web")                     # web | admin
     email_status = Column(String(12), default="")                  # sent | failed | skipped

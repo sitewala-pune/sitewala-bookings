@@ -92,6 +92,15 @@ def fmt_when(dt: datetime) -> str:
     return f"{WEEKDAYS[local.weekday()]} {local.day} {local.strftime('%b')}, {h}:{local.minute:02d} {ampm}"
 
 
+def brand_param(raw: str | None, limit: int) -> str:
+    """Demo pages may pass their own business name so the booking page wears the same brand."""
+    if not raw:
+        return ""
+    value = re.sub(r"[<>\x00-\x1f]", "", raw)
+    value = re.sub(r"\s+", " ", value).strip()
+    return value[:limit]
+
+
 def money(paise: int | None) -> str:
     return f"₹{paise:,}" if paise else ""
 
@@ -117,6 +126,7 @@ def require_admin(request: Request, slug: str, session: Session) -> Tenant:
 
 class BookingIn(BaseModel):
     service_id: int
+    brand: str = ""
     date: str = Field(..., description="YYYY-MM-DD")
     time: str = Field(..., description="HH:MM, 24h, Asia/Kolkata")
     name: str
@@ -173,6 +183,7 @@ def create_booking(
     email: str,
     notes: str,
     source: str = "web",
+    booked_as: str = "",
 ) -> Booking:
     """Validate against real availability, then take the first free resource.
 
@@ -216,6 +227,7 @@ def create_booking(
             email=email,
             notes=notes,
             ref=new_ref(session, tenant),
+            booked_as=booked_as,
             status="booked",
             source=source,
         )
@@ -231,9 +243,10 @@ def create_booking(
 def booking_payload(booking: Booking, tenant: Tenant, service: Service | None) -> dict:
     when = fmt_when(booking.starts_at)
     svc = service.name if service else "Appointment"
+    shown_as = booking.booked_as or tenant.name
     customer_msg = (
         f"Namaste {booking.name.split()[0]}, aapki booking confirm hai.\n"
-        f"{svc} - {when}\n{tenant.name}"
+        f"{svc} - {when}\n{shown_as}"
         + (f", {tenant.address}" if tenant.address else "")
         + f"\nReference: {booking.ref}\nKuch badalna ho to is number par message kijiye."
     )
@@ -247,7 +260,7 @@ def booking_payload(booking: Booking, tenant: Tenant, service: Service | None) -
         "when": when,
         "starts_at": as_utc(booking.starts_at).isoformat(),
         "service": svc,
-        "tenant": tenant.name,
+        "tenant": shown_as,
         "address": tenant.address or "",
         "whatsapp": {
             "owner": wa_link(tenant.phone, owner_msg) if tenant.phone else "",
@@ -336,6 +349,8 @@ def home(session: Session = Depends(get_session)):
 @app.get("/b/{slug}", response_class=HTMLResponse)
 def booking_page(slug: str, request: Request, session: Session = Depends(get_session)):
     tenant = get_tenant(session, slug)
+    brand_name = brand_param(request.query_params.get("n"), 60) or tenant.name
+    brand_area = brand_param(request.query_params.get("a"), 60) or tenant.address
     services = session.scalars(
         select(Service).where(Service.tenant_id == tenant.id, Service.active.is_(True)).order_by(Service.sort, Service.id)
     ).all()
@@ -359,6 +374,8 @@ def booking_page(slug: str, request: Request, session: Session = Depends(get_ses
         "book.html",
         {
             "tenant": tenant,
+            "brand_name": brand_name,
+            "brand_area": brand_area,
             "services": [{"id": s.id, "name": s.name, "note": s.note, "duration_min": s.duration_min,
                           "price": money(s.price_inr)} for s in services],
             "days": days,
@@ -435,7 +452,10 @@ def api_book(slug: str, payload: BookingIn, request: Request, background: Backgr
     notes = clean_text(payload.notes, "Note", 0, 400) if payload.notes else ""
 
     try:
-        booking = create_booking(session, tenant, service, day, payload.time, name, phone, email, notes)
+        booking = create_booking(
+            session, tenant, service, day, payload.time, name, phone, email, notes,
+            booked_as=brand_param(payload.brand, 60),
+        )
         session.commit()
     except HTTPException:
         session.rollback()
@@ -550,6 +570,7 @@ def admin_bookings(slug: str, request: Request, scope: str = "today", session: S
             "notes": b.notes, "status": b.status, "source": b.source,
             "when": fmt_when(b.starts_at), "starts_at": as_utc(b.starts_at).isoformat(),
             "service": service.name if service else "", "staff": resource.name if resource else "",
+            "booked_as": b.booked_as if b.booked_as and b.booked_as != tenant.name else "",
             "wa": wa_link(b.phone, f"Namaste {b.name.split()[0]}, {tenant.name} se - aapki appointment {fmt_when(b.starts_at)} par hai. Ref {b.ref}."),
         })
     return {"bookings": out, "scope": scope}
