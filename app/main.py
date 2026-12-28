@@ -36,7 +36,13 @@ WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
-    Base.metadata.create_all(engine)
+    # Create tables on boot, but never refuse to start because the database is
+    # briefly unreachable: /ping must stay answerable so the keep-alive can tell
+    # a sleeping instance from a dead one, and Render can restart us cleanly.
+    try:
+        Base.metadata.create_all(engine)
+    except Exception as exc:  # noqa: BLE001 - log and serve; data routes will error
+        print(f"startup: could not reach the database yet: {type(exc).__name__}", flush=True)
     yield
 
 
@@ -316,6 +322,17 @@ def send_booking_mail(booking_id: int) -> None:
 
 
 # ---------------------------------------------------------------- public pages
+
+@app.get("/ping")
+def ping():
+    """Cheapest liveness probe: no database, no auth, no side effects.
+
+    The keep-alive workflow pings this every 10 minutes so the free Render
+    instance does not sleep. It deliberately does not touch Postgres, so it
+    cannot wake the database and burn its compute allowance.
+    """
+    return {"ok": True, "service": "sitewala-bookings"}
+
 
 @app.get("/healthz")
 def healthz(session: Session = Depends(get_session)):

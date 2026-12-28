@@ -1,0 +1,53 @@
+# Keeps the Sitewala Bookings service warm on Render's free plan.
+#
+# Render's free web services sleep after 15 minutes idle and answer 502 while
+# they wake, which is a bad first impression on a page we send prospects to.
+# This pings /ping every 10 minutes so the instance stays up.
+#
+# Honest limits, please read before trusting it:
+#   * GitHub's scheduled runs are best-effort. Under load a run can start a few
+#     minutes late, and occasionally one is skipped. This reduces cold starts,
+#     it does not guarantee zero.
+#   * Render's free plan includes 750 instance hours a month per workspace and
+#     one always-on service is about 720, so only ONE service can be kept warm.
+#     The booking app faces prospects, so it gets them.
+#   * A scheduled workflow only runs from the default branch, and GitHub
+#     disables the schedule after 60 days with no repository activity.
+#   * A deploy or a manual restart still cold-starts once, before this pings.
+name: keepalive
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping the booking app
+        env:
+          URL: https://sitewala-bookings.onrender.com/ping
+        run: |
+          set -u
+          # /ping needs no auth and touches no database: the cheapest 200 the
+          # app has. Any HTTP response means the instance is up or waking, and
+          # the request itself is what starts it. Only silence is a failure.
+          for attempt in 1 2 3; do
+            code=$(curl -s -o /tmp/body -w '%{http_code}' --max-time 30 "$URL" || echo "000")
+            echo "attempt $attempt: HTTP $code"
+            if [ "$code" != "000" ]; then
+              echo "reachable - body: $(head -c 200 /tmp/body)"
+              exit 0
+            fi
+            sleep 20
+          done
+          echo "::error::No response from $URL after 3 attempts - the service is down, not just asleep."
+          exit 1
