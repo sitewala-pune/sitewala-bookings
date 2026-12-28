@@ -1,24 +1,22 @@
 # Keeps the Sitewala Bookings service warm on Render's free plan.
 #
-# Render's free web services sleep after 15 minutes idle and answer 502 while
-# they wake, which is a bad first impression on a page we send prospects to.
-# This pings /ping every 10 minutes so the instance stays up.
+# TURNED OFF by decision on 2026-12-28: only Kitsune stays warm now. Render's
+# free workspace gives 750 instance hours a month and one always-on service is
+# about 744, so a second warm service would have had Render suspending both.
+# The booking app is allowed to sleep and pay a ~30 second cold start instead.
 #
-# Honest limits, please read before trusting it:
-#   * GitHub's scheduled runs are best-effort. Under load a run can start a few
-#     minutes late, and occasionally one is skipped. This reduces cold starts,
-#     it does not guarantee zero.
-#   * Render's free plan includes 750 instance hours a month per workspace and
-#     one always-on service is about 720, so only ONE service can be kept warm.
-#     The booking app faces prospects, so it gets them.
-#   * A scheduled workflow only runs from the default branch, and GitHub
-#     disables the schedule after 60 days with no repository activity.
-#   * A deploy or a manual restart still cold-starts once, before this pings.
+# The schedule is removed so nothing runs on a timer. The workflow is kept for
+# the day that changes: run it by hand from the Actions tab to wake the app.
+#
+# To turn it back on, restore:
+#   on:
+#     schedule:
+#       - cron: "*/10 * * * *"
+#     workflow_dispatch:
+# and expect the booking app to use most of the workspace's free instance hours.
 name: keepalive
 
 on:
-  schedule:
-    - cron: "*/10 * * * *"
   workflow_dispatch:
 
 permissions: {}
